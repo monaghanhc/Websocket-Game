@@ -1,0 +1,24 @@
+{
+  "name": "dungeon-party-arena",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dungeon Party Arena - browser-based multiplayer WebSocket dungeon arena game.",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @dungeon-party/shared && concurrently -k -n server,client -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w @dungeon-party/shared && npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "db:generate": "npm run db:generate -w server",
+    "db:push": "npm run db:push -w server",
+    "db:seed": "npm run db:seed -w server",
+    "typecheck": "npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "typescript": "^5.6.3"
+  }
+}

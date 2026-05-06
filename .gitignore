@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.local
+*.db
+*.db-journal
+*.log
+coverage
+.tools
+dev.log
+cloudflared.*.log
+localtunnel.*.log
+prod-server.*.log
+.DS_Store
+Thumbs.db
