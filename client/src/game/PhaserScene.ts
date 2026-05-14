@@ -9,6 +9,7 @@ export class PhaserScene extends Phaser.Scene {
   private entityRenderer?: EntityRenderer;
   private inputManager?: InputManager;
   private floor?: Phaser.GameObjects.Graphics;
+  private floorTiles: Phaser.GameObjects.Image[] = [];
   private drawnArena?: string;
 
   constructor(private readonly network: NetworkClient) {
@@ -42,6 +43,8 @@ export class PhaserScene extends Phaser.Scene {
     if (this.drawnArena === key) return;
     this.drawnArena = key;
     this.floor?.destroy();
+    for (const tile of this.floorTiles) tile.destroy();
+    this.floorTiles = [];
     this.floor = this.add.graphics().setDepth(-100);
     const floorTexture = this.textures.exists(GAME_ASSETS.floor.key) ? GAME_ASSETS.floor.key : undefined;
 
@@ -49,7 +52,8 @@ export class PhaserScene extends Phaser.Scene {
     if (floorTexture) {
       for (let y = 0; y < snapshot.arena.height; y += 512) {
         for (let x = 0; x < snapshot.arena.width; x += 512) {
-          this.add.image(x, y, floorTexture).setOrigin(0).setDisplaySize(512, 512).setDepth(-101).setAlpha(0.98);
+          const image = this.add.image(x, y, floorTexture).setOrigin(0).setDisplaySize(512, 512).setDepth(-101).setAlpha(0.98);
+          this.floorTiles.push(image);
         }
       }
       this.floor.fillStyle(0x080604, 0.22);

@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  role         String   @default("USER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile       Profile?
+  classProgress ClassProgress[]
+  matches       MatchHistory[]
+  skins         UserSkin[]
+  titles        UserTitle[]
+  achievements  UserAchievement[]
+  inventory     InventoryItem[]
+  classUpgrades UserClassUpgrade[]
+  dailyScores   DailyScore[]
+  guildMembers  GuildMember[]
+  ownedGuilds   Guild[]            @relation("GuildOwner")
+}
+
+model Profile {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  displayName          String
+  preferredClass       String   @default("knight")
+  selectedSkinId       String?
+  selectedTitleId      String?
+  totalXp              Int      @default(0)
+  totalGold            Int      @default(0)
+  highestWave          Int      @default(0)
+  bestScore            Int      @default(0)
+  gamesPlayed          Int      @default(0)
+  enemiesDefeated      Int      @default(0)
+  bossesDefeated       Int      @default(0)
+  totalPlaytimeSeconds Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  selectedSkin  SkinDefinition?  @relation(fields: [selectedSkinId], references: [id])
+  selectedTitle TitleDefinition? @relation(fields: [selectedTitleId], references: [id])
+}
+
+model ClassProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  classType String
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classType])
+  @@index([classType, level])
+}
+
+model MatchHistory {
+  id                   String   @id @default(cuid())
+  userId               String
+  roomCode             String
+  gameMode             String   @default("normal")
+  difficulty           String   @default("normal")
+  classType            String
+  score                Int
+  waveReached          Int
+  xpEarned             Int
+  goldEarned           Int
+  enemiesDefeated      Int
+  bossesDefeated       Int
+  itemsFoundJson       String   @default("[]")
+  startedAt            DateTime
+  endedAt              DateTime @default(now())
+  playtimeSeconds      Int
+  createdAt            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([score])
+  @@index([waveReached])
+  @@index([createdAt])
+}
+
+model SkinDefinition {
+  id             String @id
+  name           String
+  classType      String
+  palette        String
+  unlockType     String @default("starter")
+  costGold       Int    @default(0)
+  milestoneLevel Int?
+
+  profiles Profile[]
+  users    UserSkin[]
+}
+
+model UserSkin {
+  id         String   @id @default(cuid())
+  userId     String
+  skinId     String
+  unlockedAt DateTime @default(now())
+
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skin SkinDefinition @relation(fields: [skinId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skinId])
+}
+
+model TitleDefinition {
+  id            String  @id
+  name          String
+  achievementId String?
+
+  profiles Profile[]
+  users    UserTitle[]
+}
+
+model UserTitle {
+  id         String   @id @default(cuid())
+  userId     String
+  titleId    String
+  unlockedAt DateTime @default(now())
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title TitleDefinition @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, titleId])
+}
+
+model AchievementDefinition {
+  id            String @id
+  name          String
+  description   String
+  metric        String
+  target        Int
+  rewardGold    Int    @default(0)
+  rewardXp      Int    @default(0)
+  rewardSkinId  String?
+  rewardTitleId String?
+
+  users UserAchievement[]
+}
+
+model UserAchievement {
+  id            String    @id @default(cuid())
+  userId        String
+  achievementId String
+  progress      Int       @default(0)
+  unlockedAt    DateTime?
+  rewardedAt    DateTime?
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement AchievementDefinition @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model ItemDefinition {
+  id          String @id
+  name        String
+  rarity      String
+  slot        String
+  statsJson   String
+  description String
+
+  inventory InventoryItem[]
+}
+
+model InventoryItem {
+  id       String   @id @default(cuid())
+  userId   String
+  itemId   String
+  equipped Boolean  @default(false)
+  foundAt  DateTime @default(now())
+  source   String   @default("drop")
+
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item ItemDefinition @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, equipped])
+}
+
+model ClassUpgradeDefinition {
+  id          String @id
+  classType   String
+  name        String
+  description String
+  maxRank     Int
+  baseCost    Int
+  statKey     String
+  statPerRank Float
+
+  users UserClassUpgrade[]
+}
+
+model UserClassUpgrade {
+  id        String   @id @default(cuid())
+  userId    String
+  upgradeId String
+  rank      Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user    User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  upgrade ClassUpgradeDefinition @relation(fields: [upgradeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, upgradeId])
+}
+
+model DailyScore {
+  id             String   @id @default(cuid())
+  userId         String
+  dateKey        String
+  score          Int
+  waveReached    Int
+  difficulty     String   @default("normal")
+  bossesDefeated Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dateKey, difficulty])
+  @@index([dateKey, score])
+}
+
+model Guild {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  tag         String   @unique
+  description String   @default("")
+  ownerId     String
+  createdAt   DateTime @default(now())
+
+  owner   User          @relation("GuildOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members GuildMember[]
+}
+
+model GuildMember {
+  id       String   @id @default(cuid())
+  guildId  String
+  userId   String
+  role     String   @default("MEMBER")
+  joinedAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, userId])
+}

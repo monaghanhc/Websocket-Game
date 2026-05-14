@@ -59,6 +59,24 @@ npm run start
 
 Then open http://localhost:3001.
 
+## Free Hosted Deploy
+
+The easiest free deployment is one Render web service serving both the Socket.IO backend and the built React client, backed by a free Neon Postgres database. GitHub Pages alone cannot host this game because the multiplayer server must stay running.
+
+1. Push this repository to GitHub.
+2. Create a free Neon Postgres project and copy the pooled connection string.
+3. In Render, choose **New > Blueprint**, select this repository, and let Render use `render.yaml`.
+4. Set the Render environment variable `DATABASE_URL` to the Neon connection string.
+5. Deploy. Render runs:
+
+```bash
+npm ci && npm run deploy:render
+```
+
+That command generates the Prisma client from `server/prisma/schema.postgres.prisma`, builds the shared/server/client packages, pushes the Postgres schema, and seeds starter data.
+
+Render free services sleep after idle time and can take about a minute to wake back up. Active rooms are in memory, so they disappear if the service sleeps or restarts. Account/profile data persists in Neon.
+
 ## Controls
 
 Desktop:
@@ -77,6 +95,18 @@ Mobile:
 ## Networking Model
 
 The server is authoritative. Clients only send input intents: movement direction, aim direction, attack, and ability buttons. The server owns movement speed, collision, enemy AI, cooldowns, damage, health, wave spawning, XP, gold, upgrades, and game-over state. Snapshots are broadcast at a fixed tick rate and the Phaser client interpolates rendered entities toward server positions.
+
+## Visual Assets
+
+The Phaser game now loads painted placeholder assets from `client/public/assets/game`:
+
+- `dungeon-floor-painted.png` for the tiled dungeon arena floor.
+- `sprite-atlas-painted.png` for player classes, enemies, boss, gold, and XP pickups.
+- `sprite-atlas-source-green.png` is the original chroma-key source used to generate the transparent atlas.
+- `directional-players.png` contains down/left/right/up frames for Knight, Archer, Mage, and Healer.
+- `directional-enemies.png` contains down/left/right/up frames for enemy types and the boss.
+
+Asset keys and frame registration live in `client/src/game/assets.ts`. Entity sprites are still driven by authoritative server snapshots; the client only changes how those snapshots are rendered.
 
 ## Post-MVP Systems
 
@@ -99,10 +129,13 @@ Next phases should wire those seeded systems into gameplay/UI: purchaseable clas
 
 ## Deployment Notes
 
-- Frontend can be deployed separately to Vercel/Netlify with `VITE_SERVER_URL` pointing at the backend Socket.IO URL.
-- Backend can run on Render/Railway/Fly.io with `npm run build && npm run start -w server`.
-- Use PostgreSQL for production by switching Prisma datasource provider and `DATABASE_URL`; SQLite is intended for local development.
-- Required backend environment variables: `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `PORT`, `NODE_ENV`.
+- Recommended free path: Render web service + Neon Postgres.
+- The Render blueprint is in `render.yaml`.
+- Local development uses SQLite through `server/prisma/schema.prisma`.
+- Production deployment uses Postgres through `server/prisma/schema.postgres.prisma`.
+- Frontend can still be deployed separately to Vercel/Netlify/GitHub Pages with `VITE_SERVER_URL` pointing at the backend Socket.IO URL, but the single Render service is simpler.
+- Required production environment variables: `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV`.
+- Optional production environment variables: `CLIENT_URL`, `PORT`, `ADMIN_TOKEN`.
 - Health check: `/health`.
 
 ## Project Structure

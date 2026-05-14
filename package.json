@@ -11,11 +11,16 @@
   "scripts": {
     "dev": "npm run build -w @dungeon-party/shared && concurrently -k -n server,client -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w @dungeon-party/shared && npm run build -w server && npm run build -w client",
+    "deploy:render": "npm run db:generate:postgres -w server && npm run build && npm run db:push:postgres -w server && npm run db:seed:postgres -w server",
     "start": "npm run start -w server",
     "db:generate": "npm run db:generate -w server",
     "db:push": "npm run db:push -w server",
     "db:seed": "npm run db:seed -w server",
     "typecheck": "npm run build"
+  },
+  "engines": {
+    "node": ">=20 <23",
+    "npm": ">=10"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
